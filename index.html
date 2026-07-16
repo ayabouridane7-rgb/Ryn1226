@@ -1,0 +1,118 @@
+# 1. إنشاء المجلدات الأساسية للمشروع
+mkdir -p MyGodotClone/src && cd MyGodotClone
+
+# 2. إنشاء ملف .gitignore لتجاهل الملفات المؤقتة
+cat << 'EOF' > .gitignore
+build/
+out/
+.cmake/
+.vscode/
+.vs/
+*.user
+*.suo
+*.db
+EOF
+
+# 3. إنشاء ملف إعداد البناء CMakeLists.txt
+cat << 'EOF' > CMakeLists.txt
+cmake_minimum_required(VERSION 3.15)
+project(MyGodotClone)
+set(CMAKE_CXX_STANDARD 17)
+find_package(SFML 2.5 COMPONENTS graphics window system REQUIRED)
+add_executable(MyGodotClone src/main.cpp src/Editor.cpp)
+target_link_libraries(MyGodotClone PRIVATE sfml-graphics sfml-window sfml-system)
+EOF
+
+# 4. إنشاء ملف رأس الهيكل البرمجى src/Editor.hpp
+cat << 'EOF' > src/Editor.hpp
+#pragma once
+#include <SFML/Graphics.hpp>
+#include <string>
+struct GameNode {
+    std::string name;
+    sf::Vector2f position;
+    sf::Vector2f scale;
+    sf::Color color;
+};
+class Editor {
+public:
+    Editor();
+    void handleEvents(sf::RenderWindow& window, sf::Event& event);
+    void update();
+    void render(sf::RenderWindow& window);
+private:
+    GameNode mySquare;
+    sf::RectangleShape shape;
+};
+EOF
+
+# 5. إنشاء ملف تفاصيل منطق المحرر src/Editor.cpp
+cat << 'EOF' > src/Editor.cpp
+#include "Editor.hpp"
+Editor::Editor() {
+    mySquare.name = "Player_Square (Node2D)";
+    mySquare.position = sf::Vector2f(300.0f, 200.0f);
+    mySquare.scale = sf::Vector2f(100.0f, 100.0f);
+    mySquare.color = sf::Color::Green;
+    shape.setSize(sf::Vector2f(1.0f, 1.0f));
+}
+void Editor::handleEvents(sf::RenderWindow& window, sf::Event& event) {
+    if (event.type == sf::Event::KeyPressed) {
+        if (event.key.code == sf::Keyboard::Left)  mySquare.position.x -= 15;
+        if (event.key.code == sf::Keyboard::Right) mySquare.position.x += 15;
+        if (event.key.code == sf::Keyboard::Up)    mySquare.position.y -= 15;
+        if (event.key.code == sf::Keyboard::Down)  mySquare.position.y += 15;
+    }
+}
+void Editor::update() {
+    shape.setPosition(mySquare.position);
+    shape.setScale(mySquare.scale);
+    shape.setFillColor(mySquare.color);
+}
+void Editor::render(sf::RenderWindow& window) {
+    window.draw(shape);
+}
+EOF
+
+# 6. إنشاء ملف التشغيل الأساسي للمحرك src/main.cpp
+cat << 'EOF' > src/main.cpp
+#include <SFML/Graphics.hpp>
+#include "Editor.hpp"
+#include <iostream>
+int main() {
+    sf::RenderWindow window(sf::VideoMode(1024, 768), "My Godot Clone - Editor v0.1");
+    window.setFramerateLimit(60);
+    Editor editor;
+    std::cout << "[INFO] Engine started successfully!" << std::endl;
+    std::cout << "[CONTROL] Use Arrow Keys to move the Node2D Square!" << std::endl;
+    while (window.isOpen()) {
+        sf::Event event;
+        while (window.pollEvent(event)) {
+            if (event.type == sf::Event::Closed)
+                window.close();
+            editor.handleEvents(window, event);
+        }
+        editor.update();
+        window.clear(sf::Color(30, 30, 30));
+        editor.render(window);
+        window.display();
+    }
+    return 0;
+}
+EOF
+
+# 7. إنشاء ملف التوثيق README.md لـ GitHub
+cat << 'EOF' > README.md
+# My Godot Clone
+A minimal, light-weight 2D game engine workspace inspired by Godot's Node-based hierarchy. Developed in C++ using SFML.
+## Features
+- **Node-like Structure**: Built around a dynamic `GameNode` struct mimicking Godot's Scene Tree.
+- **Dynamic Viewport**: Renders structural elements dynamically.
+- **Controls**: Use Arrow keys to move the active Node2D on the screen.
+## How to Build
+1. Make sure you have **SFML** and **CMake** installed.
+2. Generate build files:
+   ```bash
+   mkdir build && cd build
+   cmake ..
+   make
